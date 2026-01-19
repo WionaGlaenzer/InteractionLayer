@@ -1,0 +1,299 @@
+/* TreeView styles - most styling now handled by Tailwind */
+
+.tree-header {
+  background: white;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  max-width: fit-content;
+  flex-shrink: 0;
+}
+
+.tree-header h2 {
+  margin: 0 0 0.5rem 0;
+  color: #333;
+}
+
+.tree-goal {
+  font-weight: 500;
+  color: #555;
+  margin: 0.5rem 0;
+}
+
+.tree-description {
+  color: #666;
+  margin: 0.5rem 0 0 0;
+}
+
+.add-node-form {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-bottom: 2rem;
+}
+
+.nodes-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.flowchart-layout {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+}
+
+.resize-handle {
+  width: 4px;
+  background-color: #e0e0e0;
+  cursor: col-resize;
+  position: relative;
+  user-select: none;
+  transition: background-color 0.2s;
+}
+
+.resize-handle:hover {
+  background-color: #007bff;
+}
+
+.resize-handle:active {
+  background-color: #0056b3;
+}
+
+.node-wrapper {
+  margin-top: 0.5rem;
+}
+
+.empty-nodes {
+  text-align: center;
+  padding: 3rem;
+  color: #999;
+  background: white;
+  border-radius: 8px;
+}
+
+.goal-node-section {
+  margin-bottom: 2rem;
+}
+
+.section-title {
+  font-size: 1.1rem;
+  color: #555;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.goal-wrapper {
+  margin-left: 0;
+}
+
+.goal-wrapper .node-item {
+  border: 2px solid #4caf50;
+  background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%);
+}
+
+.input-nodes-section {
+  margin-top: 2rem;
+}
+
+.empty-inputs {
+  text-align: center;
+  padding: 2rem;
+  color: #999;
+  background: white;
+  border-radius: 8px;
+  margin-top: 1rem;
+  font-style: italic;
+}
+
+.nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.flowchart-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.flowchart-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  flex-shrink: 0;
+  background: white;
+  border-bottom: 1px solid #e0e0e0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+}
+
+
+.add-node-btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+
+.edit-panel-section {
+  background: white;
+  border-left: 1px solid #e0e0e0;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.edit-node-panel {
+  padding: 2rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.edit-node-panel > *:not(.edit-panel-header) {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.edit-node-panel.empty-panel {
+  padding: 3rem;
+  text-align: center;
+  color: #666;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.edit-node-panel.empty-panel h3 {
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+.edit-node-panel.empty-panel p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.edit-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px solid #e0e0e0;
+  flex-shrink: 0;
+}
+
+.edit-panel-header h3 {
+  font-size: 1.5rem;
+}
+
+
+
+.btn-icon-small {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: #999;
+  cursor: pointer;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-icon-small:hover {
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+.flowchart-hint {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #666;
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  background: rgba(248, 249, 250, 0.95);
+  border-radius: 4px;
+  z-index: 10;
+  pointer-events: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Responsive layout */
+@media (max-width: 1200px) {
+  .flowchart-layout {
+    flex-direction: column;
+    height: auto;
+  }
+  
+  .resize-handle {
+    display: none;
+  }
+  
+  .edit-panel-section {
+    border-left: none;
+    border-top: 1px solid #e0e0e0;
+    height: auto;
+    min-height: 400px;
+    width: 100% !important;
+  }
+  
+  .edit-node-panel {
+    height: auto;
+  }
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.file-list {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.file-tag {
+  background-color: #e3f2fd;
+  color: #1976d2;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+

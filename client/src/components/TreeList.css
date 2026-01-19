@@ -1,0 +1,80 @@
+.tree-list {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-list-header {
+  padding: 1rem;
+  margin: 0;
+  border-bottom: 1px solid #e0e0e0;
+  background-color: #f8f9fa;
+  font-size: 1.1rem;
+}
+
+.tree-list-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.tree-list-item {
+  padding: 1rem;
+  border-bottom: 1px solid #e0e0e0;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background-color 0.2s;
+}
+
+.tree-list-item:hover {
+  background-color: #f8f9fa;
+}
+
+.tree-list-item.active {
+  background-color: #e3f2fd;
+  border-left: 3px solid #2196f3;
+}
+
+.tree-item-content {
+  flex: 1;
+}
+
+.tree-item-content h3 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1rem;
+  color: #333;
+}
+
+.tree-item-description {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delete-btn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  color: #999;
+  cursor: pointer;
+  padding: 0 0.5rem;
+  line-height: 1;
+}
+
+.delete-btn:hover {
+  color: #d32f2f;
+}
+
+.empty-list {
+  padding: 2rem;
+  text-align: center;
+  color: #999;
+}
+

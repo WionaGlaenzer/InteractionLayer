@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Custom color palette */
+    --periwinkle: 221 100% 89%;
+    --cool-horizon: 215 89% 71%;
+    --dusty-grape: 252 29% 50%;
+    --royal-plum: 316 64% 27%;
+    --crimson-violet: 322 65% 18%;
+    
+    /* Design tokens mapped to palette */
+    --background: 221 100% 95%; /* Light periwinkle tint */
+    --foreground: 322 65% 18%; /* Crimson violet for text */
+    --card: 0 0% 100%; /* White cards */
+    --card-foreground: 322 65% 18%; /* Crimson violet */
+    --popover: 0 0% 100%;
+    --popover-foreground: 322 65% 18%;
+    --primary: 215 89% 71%; /* Cool horizon */
+    --primary-foreground: 0 0% 100%; /* White text on primary */
+    --secondary: 221 100% 89%; /* Periwinkle */
+    --secondary-foreground: 322 65% 18%; /* Crimson violet */
+    --muted: 221 100% 92%; /* Light periwinkle */
+    --muted-foreground: 252 29% 50%; /* Dusty grape */
+    --accent: 252 29% 50%; /* Dusty grape */
+    --accent-foreground: 0 0% 100%; /* White */
+    --destructive: 316 64% 27%; /* Royal plum */
+    --destructive-foreground: 0 0% 100%; /* White */
+    --border: 221 100% 85%; /* Periwinkle border */
+    --input: 221 100% 85%; /* Periwinkle input */
+    --ring: 215 89% 71%; /* Cool horizon for focus rings */
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Dark mode using darker shades from palette */
+    --background: 322 65% 10%; /* Very dark crimson violet */
+    --foreground: 221 100% 89%; /* Periwinkle text */
+    --card: 322 65% 12%; /* Dark crimson violet */
+    --card-foreground: 221 100% 89%;
+    --popover: 322 65% 12%;
+    --popover-foreground: 221 100% 89%;
+    --primary: 215 89% 71%; /* Cool horizon */
+    --primary-foreground: 322 65% 18%; /* Crimson violet */
+    --secondary: 252 29% 40%; /* Darker dusty grape */
+    --secondary-foreground: 221 100% 89%;
+    --muted: 316 64% 20%; /* Dark royal plum */
+    --muted-foreground: 252 29% 60%; /* Lighter dusty grape */
+    --accent: 252 29% 50%; /* Dusty grape */
+    --accent-foreground: 221 100% 89%;
+    --destructive: 316 64% 35%; /* Lighter royal plum */
+    --destructive-foreground: 0 0% 100%;
+    --border: 316 64% 25%; /* Royal plum border */
+    --input: 316 64% 25%;
+    --ring: 215 89% 71%; /* Cool horizon */
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
