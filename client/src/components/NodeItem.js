@@ -206,7 +206,7 @@ function NodeForm({ node, treeId, onSubmit, onCancel, onDelete }) {
           : []
       });
     }
-  }, [node?.id]); // Update when node ID changes
+  }, [node]); // Update when node changes
 
   const handleSubmit = (e) => {
     e.preventDefault();

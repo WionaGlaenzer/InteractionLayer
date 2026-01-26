@@ -3,9 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Label } from './ui/label';
-import { Badge } from './ui/badge';
 import api from '../services/api';
-import { cn } from '../lib/utils';
 
 function AISuggestionsPanel({ tree, goalNode, onAddNode, onUpdateGoal, onClose, onUpdateGoalNode }) {
   const [shortGoal, setShortGoal] = useState(tree?.goal || '');

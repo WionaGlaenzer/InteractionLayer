@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './TreeView.css';
 import NodeItem from './NodeItem';
 import FlowChartView from './FlowChartView';
@@ -21,7 +21,6 @@ import { cn } from '../lib/utils';
 function TreeView({ tree, onTreeUpdate }) {
   const [nodes, setNodes] = useState([]);
   const [edges, setEdges] = useState([]);
-  const [showAddNode, setShowAddNode] = useState(false);
   const [editingNode, setEditingNode] = useState(null);
   const [connectingNode, setConnectingNode] = useState(null);
   const [panelWidth, setPanelWidth] = useState(() => {
@@ -35,19 +34,20 @@ function TreeView({ tree, onTreeUpdate }) {
   const [edgeToDelete, setEdgeToDelete] = useState(null);
   const [showAIPanel, setShowAIPanel] = useState(false);
 
-  useEffect(() => {
-    loadTreeData();
-  }, [tree]);
-
-  const loadTreeData = async () => {
+  const loadTreeData = useCallback(async () => {
     try {
+      if (!tree?.id) return;
       const treeData = await api.getTreeById(tree.id);
       setNodes(treeData.nodes || []);
       setEdges(treeData.edges || []);
     } catch (error) {
       console.error('Error loading tree data:', error);
     }
-  };
+  }, [tree?.id]);
+
+  useEffect(() => {
+    loadTreeData();
+  }, [loadTreeData]);
 
   const handleCreateNode = async (nodeData) => {
     try {
@@ -115,7 +115,6 @@ function TreeView({ tree, onTreeUpdate }) {
       await loadTreeData();
       // Select the newly created node for editing
       setEditingNode(newNode.id);
-      setShowAddNode(false);
       return newNode; // Return the created node for incremental suggestion updates
     } catch (error) {
       console.error('Error creating node:', error);
@@ -333,38 +332,6 @@ function TreeView({ tree, onTreeUpdate }) {
     };
   }, [isResizing]);
 
-  const renderNode = (node) => {
-    const isEditing = editingNode === node.id;
-    const isConnecting = connectingNode === node.id;
-    
-    return (
-      <div key={node.id} className="node-wrapper">
-        <NodeItem
-          node={node}
-          isEditing={isEditing}
-          isConnecting={isConnecting}
-          inputs={node.inputs || []}
-          outputs={node.outputs || []}
-          allNodes={nodes.filter(n => n.id !== node.id)}
-          treeId={tree.id}
-          onEdit={() => setEditingNode(node.id)}
-          onCancelEdit={() => setEditingNode(null)}
-          onUpdate={(data) => handleUpdateNode(node.id, data)}
-          onDelete={() => handleDeleteNodeClick(node.id)}
-          onAddInput={() => setShowAddNode({ toNodeId: node.id })}
-          onConnect={() => setConnectingNode(node.id)}
-          onCancelConnect={() => setConnectingNode(null)}
-          onConnectTo={(toNodeId) => {
-            handleCreateEdge(node.id, toNodeId);
-          }}
-          onRemoveConnection={(fromNodeId, toNodeId) => {
-            handleDeleteEdge(fromNodeId, toNodeId);
-          }}
-        />
-      </div>
-    );
-  };
-
   return (
     <div className="h-full w-full flex flex-col">
       {!goalNode ? (
@@ -563,93 +530,6 @@ function TreeView({ tree, onTreeUpdate }) {
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-function NodeForm({ toNodeId, node, onSubmit, onCancel }) {
-  const [formData, setFormData] = useState({
-    task_title: node?.task_title || '',
-    task_description: node?.task_description || '',
-    assignee: node?.assignee || '',
-    completion_status: node?.completion_status || 'pending',
-    associated_files: node?.associated_files || []
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSubmit({
-      ...formData,
-      parent_id: toNodeId  // Keep for backward compatibility, but we'll use edges
-    });
-  };
-
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files).map(f => f.name);
-    setFormData({ ...formData, associated_files: files });
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="node-form">
-      <div className="form-group">
-        <label>Task Title *</label>
-        <input
-          type="text"
-          value={formData.task_title}
-          onChange={(e) => setFormData({ ...formData, task_title: e.target.value })}
-          required
-        />
-      </div>
-      <div className="form-group">
-        <label>Task Description</label>
-        <textarea
-          value={formData.task_description}
-          onChange={(e) => setFormData({ ...formData, task_description: e.target.value })}
-        />
-      </div>
-      <div className="form-row">
-        <div className="form-group">
-          <label>Assignee</label>
-          <input
-            type="text"
-            value={formData.assignee}
-            onChange={(e) => setFormData({ ...formData, assignee: e.target.value })}
-            placeholder="e.g., AI Agent, John Doe"
-          />
-        </div>
-        <div className="form-group">
-          <label>Status</label>
-          <select
-            value={formData.completion_status}
-            onChange={(e) => setFormData({ ...formData, completion_status: e.target.value })}
-          >
-            <option value="pending">Pending</option>
-            <option value="in_progress">In Progress</option>
-            <option value="completed">Completed</option>
-          </select>
-        </div>
-      </div>
-      <div className="form-group">
-        <label>Associated Files</label>
-        <input
-          type="file"
-          multiple
-          onChange={handleFileChange}
-        />
-        {formData.associated_files.length > 0 && (
-          <div className="file-list">
-            {formData.associated_files.map((file, idx) => (
-              <span key={idx} className="file-tag">{file}</span>
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="form-actions">
-        <button type="submit" className="btn-primary">
-          {node ? 'Update' : 'Create'} Node
-        </button>
-        <button type="button" onClick={onCancel} className="btn-secondary">Cancel</button>
-      </div>
-    </form>
   );
 }
 
