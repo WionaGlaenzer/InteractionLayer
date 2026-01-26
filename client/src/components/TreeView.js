@@ -116,8 +116,10 @@ function TreeView({ tree, onTreeUpdate }) {
       // Select the newly created node for editing
       setEditingNode(newNode.id);
       setShowAddNode(false);
+      return newNode; // Return the created node for incremental suggestion updates
     } catch (error) {
       console.error('Error creating node:', error);
+      throw error; // Re-throw so caller can handle it
     }
   };
 

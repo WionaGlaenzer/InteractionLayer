@@ -14,7 +14,9 @@ function AISuggestionsPanel({ tree, goalNode, onAddNode, onUpdateGoal, onClose, 
   const [suggestions, setSuggestions] = useState([]);
   const [isGeneratingSpec, setIsGeneratingSpec] = useState(false);
   const [isGeneratingSuggestions, setIsGeneratingSuggestions] = useState(false);
+  const [isUpdatingSuggestions, setIsUpdatingSuggestions] = useState(false);
   const [addedSuggestions, setAddedSuggestions] = useState(new Set());
+  const [acceptedSuggestionIds, setAcceptedSuggestionIds] = useState(() => new Map()); // local_id -> created node id
 
   useEffect(() => {
     if (tree?.goal) {
@@ -77,9 +79,18 @@ function AISuggestionsPanel({ tree, goalNode, onAddNode, onUpdateGoal, onClose, 
 
     setIsGeneratingSuggestions(true);
     try {
-      const response = await api.suggestNodes(goalDescription, tree?.id);
-      setSuggestions(response.suggestions || []);
+      // Generate a larger batch of suggestions (6 instead of 3)
+      const response = await api.suggestNodes(goalDescription, tree?.id, 6);
+      const normalized = (response.suggestions || []).map((s, idx) => ({
+        local_id: s.local_id || `s${idx + 1}`,
+        title: s.title,
+        description: s.description,
+        inputs: Array.isArray(s.inputs) ? s.inputs : [],
+        outputs: Array.isArray(s.outputs) ? s.outputs : [],
+      }));
+      setSuggestions(normalized);
       setAddedSuggestions(new Set());
+      setAcceptedSuggestionIds(new Map());
     } catch (error) {
       console.error('Error generating suggestions:', error);
       alert('Failed to generate node suggestions. Please try again.');
@@ -88,18 +99,125 @@ function AISuggestionsPanel({ tree, goalNode, onAddNode, onUpdateGoal, onClose, 
     }
   };
 
+  const normalizeRef = (ref) => {
+    if (ref === null || ref === undefined) return null;
+    if (typeof ref === 'number' && Number.isFinite(ref)) return ref;
+    if (typeof ref === 'string') {
+      const t = ref.trim();
+      if (!t) return null;
+      const numeric = Number(t);
+      if (!Number.isNaN(numeric)) return numeric;
+      return t; // local_id string
+    }
+    return null;
+  };
+
+  // Turn refs (numbers or local_ids) into numbers (existing ids) when possible.
+  const resolveRefsToExistingIds = (refs, localIdToNodeId) => {
+    const resolved = [];
+    for (const raw of refs || []) {
+      const ref = normalizeRef(raw);
+      if (ref === null) continue;
+      if (typeof ref === 'number') {
+        resolved.push(ref);
+        continue;
+      }
+      if (typeof ref === 'string') {
+        const mapped = localIdToNodeId.get(ref);
+        if (mapped) resolved.push(mapped);
+      }
+    }
+    return resolved;
+  };
+
+  const getCrossLinksForSuggestion = (suggestion, localIdToNodeId) => {
+    // If other accepted suggestions point to this suggestion via local_id, connect them now.
+    const targetLocalId = suggestion.local_id;
+    if (!targetLocalId) return { inputs: [], outputs: [] };
+
+    const extraInputs = [];
+    const extraOutputs = [];
+
+    for (const other of suggestions) {
+      if (!other?.local_id || other.local_id === targetLocalId) continue;
+      const otherAcceptedId = localIdToNodeId.get(other.local_id);
+      if (!otherAcceptedId) continue;
+
+      const otherOutputs = (other.outputs || []).map(normalizeRef);
+      const otherInputs = (other.inputs || []).map(normalizeRef);
+
+      // other -> this
+      if (otherOutputs.includes(targetLocalId)) {
+        extraInputs.push(otherAcceptedId);
+      }
+      // this -> other
+      if (otherInputs.includes(targetLocalId)) {
+        extraOutputs.push(otherAcceptedId);
+      }
+    }
+
+    return { inputs: extraInputs, outputs: extraOutputs };
+  };
+
+  const handleUpdateRemainingSuggestions = async (newlyAddedNode) => {
+    const goalDescription = detailedSpec || shortGoal;
+    if (!goalDescription.trim() || suggestions.length === 0) return;
+
+    // Get remaining suggestions (not yet added)
+    const remainingSuggestions = suggestions.filter(
+      s => !addedSuggestions.has(s.title)
+    );
+
+    if (remainingSuggestions.length === 0) return;
+
+    setIsUpdatingSuggestions(true);
+    try {
+      // Update suggestions incrementally with minimal context
+      const response = await api.updateSuggestions(
+        goalDescription,
+        {
+          id: newlyAddedNode.id,
+          task_title: newlyAddedNode.task_title,
+          task_description: newlyAddedNode.task_description || ''
+        },
+        remainingSuggestions,
+        tree?.id
+      );
+      
+      // Update suggestions list, keeping the ones that were already added
+      const addedSuggestionsList = suggestions.filter(s => addedSuggestions.has(s.title));
+      setSuggestions([...addedSuggestionsList, ...(response.suggestions || [])]);
+    } catch (error) {
+      console.error('Error updating suggestions:', error);
+      // Silently fail - user can manually regenerate if needed
+    } finally {
+      setIsUpdatingSuggestions(false);
+    }
+  };
+
   const handleAddSuggestion = async (suggestion) => {
     if (addedSuggestions.has(suggestion.title)) return;
 
     try {
-      const inputs = suggestion.inputs || [];
-      const outputs = suggestion.outputs || [];
+      const currentMap = acceptedSuggestionIds;
+
+      // Resolve as many dependencies as possible right now:
+      // - numeric ids are already resolvable
+      // - local_ids become resolvable once the referenced suggestion has been accepted
+      const resolvedInputs = resolveRefsToExistingIds(suggestion.inputs || [], currentMap);
+      const resolvedOutputs = resolveRefsToExistingIds(suggestion.outputs || [], currentMap);
+
+      // Also connect to already-accepted suggestions that reference this one.
+      const cross = getCrossLinksForSuggestion(suggestion, currentMap);
+      const inputs = [...new Set([...resolvedInputs, ...cross.inputs])];
+      const outputs = [...new Set([...resolvedOutputs, ...cross.outputs])];
+
       console.debug('[AI Suggestion] Adding node', {
         title: suggestion.title,
         inputs,
         outputs
       });
-      await onAddNode({
+      const newNode = await onAddNode({
         task_title: suggestion.title,
         task_description: suggestion.description,
         assignee: '',
@@ -112,6 +230,20 @@ function AISuggestionsPanel({ tree, goalNode, onAddNode, onUpdateGoal, onClose, 
       });
       
       setAddedSuggestions(prev => new Set([...prev, suggestion.title]));
+
+      if (newNode && suggestion.local_id) {
+        setAcceptedSuggestionIds(prev => {
+          const next = new Map(prev);
+          next.set(suggestion.local_id, newNode.id);
+          return next;
+        });
+      }
+      
+      // Automatically update remaining suggestions to account for the new node
+      // This happens in the background and doesn't block the UI
+      if (newNode) {
+        handleUpdateRemainingSuggestions(newNode);
+      }
     } catch (error) {
       console.error('Error adding suggestion:', error);
       alert('Failed to add node. Please try again.');
@@ -206,7 +338,12 @@ function AISuggestionsPanel({ tree, goalNode, onAddNode, onUpdateGoal, onClose, 
         {/* Node Suggestions */}
         {suggestions.length > 0 && (
           <div className="space-y-2">
-            <Label>Suggested Nodes</Label>
+            <div className="flex items-center justify-between">
+              <Label>Suggested Nodes</Label>
+              {isUpdatingSuggestions && (
+                <span className="text-xs text-muted-foreground">Updating...</span>
+              )}
+            </div>
             <div className="space-y-2">
               {suggestions.map((suggestion, index) => {
                 const isAdded = addedSuggestions.has(suggestion.title);

@@ -33,14 +33,27 @@ async function generateGoalSpecification(shortGoal) {
   return await callLLM(messages);
 }
 
-async function suggestNodes(goalDescription, existingNodes = []) {
-  const existingContext = JSON.stringify(
-    existingNodes.map(n => ({
-      id: n.id,
-      title: n.task_title,
-      description: n.task_description || ''
-    }))
-  );
+// Generate a compact graph summary for efficient context passing
+function generateGraphSummary(nodes) {
+  if (nodes.length === 0) return 'No nodes yet.';
+  
+  // Group nodes by their connection patterns
+  const nodeTitles = nodes.map(n => `"${n.task_title}" (id: ${n.id})`).join(', ');
+  return `Current nodes: ${nodeTitles}. Total: ${nodes.length} nodes.`;
+}
+
+async function suggestNodes(goalDescription, existingNodes = [], batchSize = 6) {
+  // Use graph summary for larger graphs to save tokens
+  const useSummary = existingNodes.length > 10;
+  const existingContext = useSummary 
+    ? generateGraphSummary(existingNodes)
+    : JSON.stringify(
+        existingNodes.map(n => ({
+          id: n.id,
+          title: n.task_title,
+          description: n.task_description || ''
+        }))
+      );
 
   const messages = [
     {
@@ -49,7 +62,7 @@ async function suggestNodes(goalDescription, existingNodes = []) {
     },
     {
       role: 'user',
-      content: PROMPTS.nodeSuggestions.user(goalDescription, existingContext)
+      content: PROMPTS.nodeSuggestions.user(goalDescription, existingContext, batchSize)
     }
   ];
 
@@ -66,6 +79,49 @@ async function suggestNodes(goalDescription, existingNodes = []) {
     console.error('Error parsing AI response:', error);
     // Fallback: return empty array or basic suggestions
     return [];
+  }
+}
+
+// Incremental update: takes newly added node and remaining suggestions, returns updated suggestions
+async function updateSuggestions(goalDescription, newlyAddedNode, remainingSuggestions, existingNodes = []) {
+  // Create a compact summary of the graph structure
+  const graphSummary = generateGraphSummary(existingNodes);
+  
+  const newlyAddedContext = JSON.stringify({
+    id: newlyAddedNode.id,
+    title: newlyAddedNode.task_title,
+    description: newlyAddedNode.task_description || ''
+  });
+
+  const remainingContext = JSON.stringify(remainingSuggestions);
+
+  const messages = [
+    {
+      role: 'system',
+      content: PROMPTS.updateSuggestions.system
+    },
+    {
+      role: 'user',
+      content: PROMPTS.updateSuggestions.user(
+        goalDescription,
+        newlyAddedContext,
+        remainingContext,
+        graphSummary
+      )
+    }
+  ];
+
+  const response = await callLLM(messages);
+  
+  try {
+    const jsonMatch = response.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
+      return JSON.parse(jsonMatch[0]);
+    }
+    return JSON.parse(response);
+  } catch (error) {
+    console.error('Error parsing AI response:', error);
+    return remainingSuggestions; // Return original if update fails
   }
 }
 
@@ -91,6 +147,7 @@ async function generateTaskDescription(taskTitle, currentDescription, goalDescri
 module.exports = {
   generateGoalSpecification,
   suggestNodes,
+  updateSuggestions,
   generateTaskDescription,
 };
 

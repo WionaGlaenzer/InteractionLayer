@@ -177,7 +177,7 @@ app.post('/api/ai/generate-goal-spec', async (req, res) => {
 // Suggest nodes for a goal
 app.post('/api/ai/suggest-nodes', async (req, res) => {
   try {
-    const { goalDescription, treeId } = req.body;
+    const { goalDescription, treeId, batchSize } = req.body;
     if (!goalDescription) {
       res.status(400).json({ error: 'goalDescription is required' });
       return;
@@ -189,10 +189,38 @@ app.post('/api/ai/suggest-nodes', async (req, res) => {
       existingNodes = await db.getNodesByTreeId(treeId);
     }
     
-    const suggestions = await ai.suggestNodes(goalDescription, existingNodes);
+    const suggestions = await ai.suggestNodes(goalDescription, existingNodes, batchSize || 6);
     res.json({ suggestions });
   } catch (error) {
     console.error('Error suggesting nodes:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Update suggestions incrementally after a node is added
+app.post('/api/ai/update-suggestions', async (req, res) => {
+  try {
+    const { goalDescription, newlyAddedNode, remainingSuggestions, treeId } = req.body;
+    if (!goalDescription || !newlyAddedNode || !remainingSuggestions) {
+      res.status(400).json({ error: 'goalDescription, newlyAddedNode, and remainingSuggestions are required' });
+      return;
+    }
+    
+    // Get existing nodes for graph summary (but we'll use a compact summary)
+    let existingNodes = [];
+    if (treeId) {
+      existingNodes = await db.getNodesByTreeId(treeId);
+    }
+    
+    const updatedSuggestions = await ai.updateSuggestions(
+      goalDescription,
+      newlyAddedNode,
+      remainingSuggestions,
+      existingNodes
+    );
+    res.json({ suggestions: updatedSuggestions });
+  } catch (error) {
+    console.error('Error updating suggestions:', error);
     res.status(500).json({ error: error.message });
   }
 });

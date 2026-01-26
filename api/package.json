@@ -1,0 +1,11 @@
+{
+  "name": "interaction-layer-api",
+  "version": "1.0.0",
+  "description": "API serverless functions for Interaction Layer",
+  "main": "index.js",
+  "dependencies": {
+    "sqlite3": "^5.1.6",
+    "openai": "^4.104.0"
+  }
+}
+

@@ -6,12 +6,16 @@
   "scripts": {
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "server": "cd server && node index.js",
-    "client": "cd client && npm start",
+    "client": "cd client && env -u WDS_ALLOWED_HOSTS -u HOST -u WDS_SOCKET_HOST -u WDS_SOCKET_PORT -u WDS_SOCKET_PATH npm start",
     "install-all": "npm install && cd server && npm install && cd ../client && npm install"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "dependencies": {
+    "sqlite3": "^5.1.6",
+    "openai": "^4.104.0"
+  },
   "devDependencies": {
     "concurrently": "^8.2.2"
   }

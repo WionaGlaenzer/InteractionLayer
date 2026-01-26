@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL || '/api';
 
 const api = {
   // Tree operations
@@ -81,9 +81,20 @@ const api = {
     return response.data;
   },
 
-  suggestNodes: async (goalDescription, treeId) => {
+  suggestNodes: async (goalDescription, treeId, batchSize = 6) => {
     const response = await axios.post(`${API_BASE_URL}/ai/suggest-nodes`, {
       goalDescription,
+      treeId,
+      batchSize
+    });
+    return response.data;
+  },
+
+  updateSuggestions: async (goalDescription, newlyAddedNode, remainingSuggestions, treeId) => {
+    const response = await axios.post(`${API_BASE_URL}/ai/update-suggestions`, {
+      goalDescription,
+      newlyAddedNode,
+      remainingSuggestions,
       treeId
     });
     return response.data;
