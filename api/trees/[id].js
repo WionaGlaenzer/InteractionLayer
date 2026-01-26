@@ -18,6 +18,7 @@ module.exports = async (req, res) => {
 
   try {
     if (req.method === 'GET') {
+      // GET /api/trees/:id - get tree with nodes and edges
       const tree = await db.getTreeById(id);
       if (!tree) {
         res.status(404).json({ error: 'Tree not found' });

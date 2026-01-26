@@ -14,17 +14,17 @@ module.exports = async (req, res) => {
     return;
   }
 
-  const { treeId } = req.query;
+  const { id } = req.query;
 
   try {
     if (req.method === 'GET') {
-      const nodes = await db.getNodesByTreeId(treeId);
+      const nodes = await db.getNodesByTreeId(id);
       res.status(200).json(nodes);
     } else {
       res.status(405).json({ error: 'Method not allowed' });
     }
   } catch (error) {
-    console.error(`Error in /api/trees/${treeId}/nodes:`, error);
+    console.error(`Error in /api/trees/${id}/nodes:`, error);
     res.status(500).json({ error: error.message });
   }
 };
